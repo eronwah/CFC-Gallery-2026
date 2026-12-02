@@ -208,6 +208,23 @@
       max-width: 240px;
       line-height: 1.45;
     }
+    .card-credit {
+      margin: 14px 0 0;
+      padding-top: 10px;
+      width: 78%;
+      border-top: 1px solid var(--line);
+      font-family: var(--heading);
+      font-size: 10px;
+      letter-spacing: .05em;
+      color: var(--muted);
+      opacity: .82;
+      pointer-events: none;
+      user-select: none;
+    }
+    .card-credit strong {
+      font-weight: 700;
+      color: var(--ink);
+    }
     .card-actions {
       margin-top: 12px;
       display: flex;
@@ -544,7 +561,11 @@
       steps.className = 'card-steps';
       steps.textContent = 'Enter your First & Last Name to check in, snap or upload party photos, and heart your favorites!';
 
-      inner.append(logo, eye, titleMain, titleChapter, titleEvent, date, qrBox, cta, steps);
+      const credit = document.createElement('p');
+      credit.className = 'card-credit';
+      credit.innerHTML = 'Crafted by <strong>Aven Digital Ph</strong>';
+
+      inner.append(logo, eye, titleMain, titleChapter, titleEvent, date, qrBox, cta, steps, credit);
 
       const actions = document.createElement('div');
       actions.className = 'card-actions';
@@ -699,10 +720,34 @@
       ctx,
       'Enter your First & Last Name to check in, snap or upload party photos, and heart your favorites!',
       cx,
-      1412,
+      1404,
       820,
-      44
+      42
     );
+
+    // Subtle studio watermark ("Crafted by Aven Digital Ph")
+    ctx.beginPath();
+    ctx.moveTo(cx - 240, 1516);
+    ctx.lineTo(cx + 240, 1516);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#D6E8FA';
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    const prefix = 'Crafted by ';
+    const brand = 'Aven Digital Ph';
+    ctx.font = '500 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    const pw = ctx.measureText(prefix).width;
+    ctx.font = '700 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    const bw = ctx.measureText(brand).width;
+    const startX = cx - (pw + bw) / 2;
+    ctx.font = '500 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#5B708A';
+    ctx.fillText(prefix, startX, 1536);
+    ctx.font = '700 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#0C2340';
+    ctx.fillText(brand, startX + pw, 1536);
+    ctx.textAlign = 'center';
 
     const a = document.createElement('a');
     a.download = 'CFC-Christmas-Party-2026-Full-Card.png';

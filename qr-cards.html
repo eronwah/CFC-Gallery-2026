@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Couples for Christ - Nueva Ecija · Mission Core · Printable QR Cards</title>
+  <link rel="icon" type="image/png" href="assets/cfc-seal.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <style>
+    :root {
+      --bg: #F5FAFF;
+      --card: #FFFFFF;
+      --line: #D6E8FA;
+      --blue: #0EA5E9;
+      --blue-dark: #0284C7;
+      --sky: #38BDF8;
+      --sky-soft: #E0F2FE;
+      --ink: #0C2340;
+      --muted: #5B708A;
+      --heading: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      --sans: Inter, "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: #E6F2FC;
+      -webkit-font-smoothing: antialiased;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, .95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 24px;
+      box-shadow: 0 4px 20px rgba(2, 132, 199, .08);
+    }
+    .toolbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .toolbar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 44px; height: 44px; object-fit: contain; border-radius: 9999px; }
+    .brand h1 { margin: 0; font-family: var(--heading); font-size: 19px; font-weight: 700; color: var(--ink); }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .controls {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    input, select {
+      height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 9999px;
+      background: #fff;
+      font: inherit;
+      font-size: 13.5px;
+      color: var(--ink);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--sky); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      font-family: var(--heading);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all .18s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(14, 165, 233, .22);
+    }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-outline { background: #fff; color: var(--blue-dark); border-color: var(--blue); }
+    .btn-outline:hover { background: var(--sky-soft); }
+    .btn-xs { height: 30px; padding: 0 12px; font-size: 12px; }
+
+    .sheet-preview {
+      max-width: 1080px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+    }
+    .sheet-preview.large {
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    }
+
+    .qr-card {
+      position: relative;
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 22px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(2, 132, 199, .09);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .qr-card-inner {
+      width: 100%;
+      border: 1px solid #BAE6FD;
+      border-radius: 16px;
+      padding: 20px 16px 18px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F5FAFF 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card-logo { width: 68px; height: 68px; object-fit: contain; border-radius: 9999px; margin-bottom: 8px; }
+    .card-eyebrow {
+      font-family: var(--heading);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: var(--blue-dark);
+      margin: 2px 0 6px;
+    }
+    .card-title-main {
+      font-family: var(--heading);
+      font-size: 17.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--ink);
+    }
+    .card-title-chapter {
+      font-family: var(--heading);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 4px 0 0;
+    }
+    .card-title-event {
+      font-family: var(--heading);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 3px 0 0;
+    }
+    .card-date {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 2px 0 14px;
+    }
+    .qr-box {
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, .06);
+      display: inline-flex;
+    }
+    .qr-box canvas {
+      width: 176px;
+      height: 176px;
+      display: block;
+    }
+    .card-cta {
+      margin: 14px 0 4px;
+      font-family: var(--heading);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+    .card-steps {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      max-width: 240px;
+      line-height: 1.45;
+    }
+    .card-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    @media print {
+      @page { margin: 10mm; }
+      body { background: #fff; }
+      .toolbar, .card-actions { display: none !important; }
+      .sheet-preview {
+        margin: 0;
+        padding: 0;
+        grid-template-columns: 1fr 1fr;
+        gap: 12mm;
+      }
+      .sheet-preview.large {
+        grid-template-columns: 1fr;
+      }
+      .qr-card {
+        box-shadow: none;
+        border: 1.5px solid #BAE6FD;
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toolbar-head">
+        <div class="brand">
+          <img src="assets/cfc-seal.png" alt="CFC Seal">
+          <div>
+            <h1>Couples for Christ - Nueva Ecija · QR Card Studio</h1>
+            <p>Print QR cards for the registration desk or party tables · Mission Core · December 5, 2026</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-outline" href="index.html">← Back to Gallery</a>
+          <button class="btn btn-primary" id="printBtn" type="button">🖨️ Print / Save as PDF</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label>
+          Hosted Gallery URL (where index.html is deployed)
+          <input type="url" id="baseUrlInput" placeholder="https://your-cfc-gallery-site.com/">
+        </label>
+        <label>
+          Number of Copies to Print
+          <input type="number" id="copyCountInput" min="1" max="60" value="4">
+        </label>
+        <label>
+          Print Card Size
+          <select id="sizeSelect">
+            <option value="standard">4 per page (Table Tent)</option>
+            <option value="large">2 per page (5×7 Stand)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet-preview" id="cardsGrid"></main>
+
+  <script>
+  const QR = (() => {
+    const V_M = [
+      null,
+      [26, 10, 1, 16, 0, 0],
+      [44, 16, 1, 28, 0, 0],
+      [70, 26, 1, 44, 0, 0],
+      [100, 18, 2, 32, 0, 0],
+      [134, 24, 2, 43, 0, 0],
+      [172, 16, 4, 27, 0, 0],
+      [196, 18, 4, 31, 0, 0],
+      [242, 22, 2, 38, 2, 39],
+      [292, 22, 3, 36, 2, 37],
+      [346, 26, 4, 43, 1, 44]
+    ];
+    const ALIGN = [
+      null, [], [6, 18], [6, 22], [6, 26], [6, 30],
+      [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]
+    ];
+    const EXP = new Uint8Array(512);
+    const LOG = new Uint8Array(256);
+    (() => {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    })();
+    const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+    function rsGenPoly(degree) {
+      let poly = new Uint8Array([1]);
+      for (let i = 0; i < degree; i++) {
+        const next = new Uint8Array(poly.length + 1);
+        const root = EXP[i];
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= gfMul(poly[j], root);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+    function rsRemainder(data, ecLen) {
+      const gen = rsGenPoly(ecLen);
+      const rem = new Uint8Array(ecLen);
+      for (let i = 0; i < data.length; i++) {
+        const factor = data[i] ^ rem[0];
+        rem.copyWithin(0, 1);
+        rem[ecLen - 1] = 0;
+        if (factor !== 0) {
+          for (let j = 0; j < ecLen; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+        }
+      }
+      return rem;
+    }
+    function encodeData(text) {
+      const bytes = new TextEncoder().encode(text);
+      let ver = 1;
+      while (ver <= 10) {
+        const info = V_M[ver];
+        const totalData = info[2] * info[3] + info[4] * info[5];
+        const overhead = ver < 10 ? 2 : 3;
+        if (bytes.length + overhead <= totalData) break;
+        ver++;
+      }
+      if (ver > 10) throw new Error('URL is too long for QR v10');
+      const info = V_M[ver];
+      const totalData = info[2] * info[3] + info[4] * info[5];
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+      };
+      pushBits(0b0100, 4);
+      pushBits(bytes.length, ver < 10 ? 8 : 16);
+      for (const b of bytes) pushBits(b, 8);
+      const maxBits = totalData * 8;
+      pushBits(0, Math.min(4, maxBits - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+      const codewords = new Uint8Array(totalData);
+      for (let i = 0; i < bits.length / 8; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        codewords[i] = b;
+      }
+      const pads = [0xEC, 0x11];
+      for (let i = bits.length / 8, p = 0; i < totalData; i++, p ^= 1) codewords[i] = pads[p];
+      const ecLen = info[1];
+      const blocks = [], ecBlocks = [];
+      let offset = 0;
+      for (let g = 0; g < 2; g++) {
+        const count = info[2 + g * 2], len = info[3 + g * 2];
+        for (let b = 0; b < count; b++) {
+          const slice = codewords.slice(offset, offset + len);
+          offset += len;
+          blocks.push(slice);
+          ecBlocks.push(rsRemainder(slice, ecLen));
+        }
+      }
+      const finalBytes = [];
+      const maxDataLen = Math.max(...blocks.map(b => b.length));
+      for (let i = 0; i < maxDataLen; i++) for (const b of blocks) if (i < b.length) finalBytes.push(b[i]);
+      for (let i = 0; i < ecLen; i++) for (const eb of ecBlocks) finalBytes.push(eb[i]);
+      return { ver, finalBytes };
+    }
+    function buildMatrix(text) {
+      const { ver, finalBytes } = encodeData(text);
+      const size = ver * 4 + 17;
+      const mat = Array.from({ length: size }, () => new Int8Array(size));
+      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+      function setFunc(r, c, val) {
+        if (r < 0 || r >= size || c < 0 || c >= size) return;
+        mat[r][c] = val ? 1 : 0;
+        isFunc[r][c] = 1;
+      }
+      function finder(row, col) {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const on = (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+                       (dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+                       (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+            setFunc(row + dr, col + dc, on);
+          }
+        }
+      }
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { setFunc(6, i, i % 2 === 0); setFunc(i, 6, i % 2 === 0); }
+      const pos = ALIGN[ver];
+      for (const r of pos) {
+        for (const c of pos) {
+          if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setFunc(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+        }
+      }
+      for (let i = 0; i < 9; i++) {
+        if (i !== 6) {
+          if (!isFunc[8][i]) isFunc[8][i] = 1;
+          if (!isFunc[i][8]) isFunc[i][8] = 1;
+        }
+      }
+      for (let i = 0; i < 8; i++) { isFunc[8][size - 1 - i] = 1; isFunc[size - 1 - i][8] = 1; }
+      setFunc(size - 8, 8, true);
+      if (ver >= 7) {
+        let rem = ver;
+        for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+        const vBits = (ver << 12) | rem;
+        for (let i = 0; i < 18; i++) {
+          const bit = (vBits >>> i) & 1;
+          const a = size - 11 + (i % 3), b = Math.floor(i / 3);
+          setFunc(b, a, bit); setFunc(a, b, bit);
+        }
+      }
+      let bitIdx = 0;
+      const totalBits = finalBytes.length * 8;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < size; vert++) {
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            const upward = ((right + 1) & 2) === 0;
+            const r = upward ? size - 1 - vert : vert;
+            if (!isFunc[r][c]) {
+              let bit = 0;
+              if (bitIdx < totalBits) {
+                bit = (finalBytes[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) bit ^= 1;
+              mat[r][c] = bit;
+            }
+          }
+        }
+      }
+      const fmt = 0x5412;
+      for (let i = 0; i <= 5; i++) setFunc(8, i, (fmt >>> i) & 1);
+      setFunc(8, 7, (fmt >>> 6) & 1); setFunc(8, 8, (fmt >>> 7) & 1); setFunc(7, 8, (fmt >>> 8) & 1);
+      for (let i = 9; i < 15; i++) setFunc(14 - i, 8, (fmt >>> i) & 1);
+      for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, (fmt >>> i) & 1);
+      for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, (fmt >>> i) & 1);
+      return mat;
+    }
+    function renderToCanvas(canvas, text, fg = '#0284C7', bg = '#FFFFFF') {
+      const mat = buildMatrix(text);
+      const quiet = 2;
+      const count = mat.length + quiet * 2;
+      const scale = 8;
+      canvas.width = canvas.height = count * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = fg;
+      for (let r = 0; r < mat.length; r++) {
+        for (let c = 0; c < mat.length; c++) {
+          if (mat[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+    return { renderToCanvas };
+  })();
+
+  const baseUrlInput = document.getElementById('baseUrlInput');
+  const copyCountInput = document.getElementById('copyCountInput');
+  const sizeSelect = document.getElementById('sizeSelect');
+  const cardsGrid = document.getElementById('cardsGrid');
+  const printBtn = document.getElementById('printBtn');
+
+  const defaultBase = location.href.replace(/\/qr-cards\.html.*$/i, '/');
+  baseUrlInput.value = defaultBase;
+
+  function renderCards() {
+    const targetUrl = baseUrlInput.value.trim() || defaultBase;
+    const count = Math.max(1, Math.min(60, parseInt(copyCountInput.value, 10) || 4));
+    cardsGrid.classList.toggle('large', sizeSelect.value === 'large');
+    cardsGrid.replaceChildren();
+
+    for (let i = 1; i <= count; i++) {
+      const card = document.createElement('article');
+      card.className = 'qr-card';
+
+      const inner = document.createElement('div');
+      inner.className = 'qr-card-inner';
+
+      const logo = document.createElement('img');
+      logo.className = 'card-logo';
+      logo.src = 'assets/cfc-seal.png';
+      logo.alt = 'CFC Seal';
+
+      const eye = document.createElement('p');
+      eye.className = 'card-eyebrow';
+      eye.textContent = 'Official Photo Gallery';
+
+      const titleMain = document.createElement('h2');
+      titleMain.className = 'card-title-main';
+      titleMain.textContent = 'Couples for Christ - Nueva Ecija';
+
+      const titleChapter = document.createElement('p');
+      titleChapter.className = 'card-title-chapter';
+      titleChapter.textContent = 'Mission Core';
+
+      const titleEvent = document.createElement('p');
+      titleEvent.className = 'card-title-event';
+      titleEvent.textContent = 'Christmas Party 2026';
+
+      const date = document.createElement('p');
+      date.className = 'card-date';
+      date.textContent = 'December 5, 2026';
+
+      const qrBox = document.createElement('div');
+      qrBox.className = 'qr-box';
+      const canvas = document.createElement('canvas');
+      QR.renderToCanvas(canvas, targetUrl, '#0284C7', '#FFFFFF');
+      qrBox.append(canvas);
+
+      const cta = document.createElement('p');
+      cta.className = 'card-cta';
+      cta.textContent = 'Scan to Sign In & Share Photos';
+
+      const steps = document.createElement('p');
+      steps.className = 'card-steps';
+      steps.textContent = 'Enter your First & Last Name to check in, snap or upload party photos, and heart your favorites!';
+
+      inner.append(logo, eye, titleMain, titleChapter, titleEvent, date, qrBox, cta, steps);
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
+      const dlQrBtn = document.createElement('button');
+      dlQrBtn.className = 'btn btn-outline btn-xs';
+      dlQrBtn.type = 'button';
+      dlQrBtn.textContent = '⬇ Download QR PNG';
+      dlQrBtn.onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'CFC-Christmas-Party-2026-QR-Only.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+
+      const dlFullBtn = document.createElement('button');
+      dlFullBtn.className = 'btn btn-primary btn-xs';
+      dlFullBtn.type = 'button';
+      dlFullBtn.textContent = '⬇ Download Full PNG';
+      dlFullBtn.onclick = () => downloadFullCardPng(canvas, logo);
+
+      actions.append(dlQrBtn, dlFullBtn);
+      card.append(inner, actions);
+      cardsGrid.append(card);
+    }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawWrappedText(ctx, text, cx, startY, maxWidth, lineHeight) {
+    const words = String(text).split(' ');
+    let line = '';
+    let y = startY;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, cx, y);
+        line = words[i];
+        y += lineHeight;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, cx, y);
+  }
+
+  function downloadFullCardPng(qrCanvas, logoImg) {
+    const W = 1200;
+    const H = 1680;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Outer card background (#F5FAFF)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    roundRectPath(ctx, 24, 24, W - 48, H - 48, 56);
+    ctx.fillStyle = '#F5FAFF';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#D6E8FA';
+    ctx.stroke();
+
+    // Inner framed gradient card (#FFFFFF -> #F5FAFF)
+    const ix = 76, iy = 76, iw = W - 152, ih = H - 152;
+    const grad = ctx.createLinearGradient(0, iy, 0, iy + ih);
+    grad.addColorStop(0, '#FFFFFF');
+    grad.addColorStop(1, '#F5FAFF');
+    roundRectPath(ctx, ix, iy, iw, ih, 40);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#BAE6FD';
+    ctx.stroke();
+
+    const cx = W / 2;
+
+    // Circular CFC Seal Logo
+    if (logoImg && logoImg.complete && logoImg.naturalWidth) {
+      const targetH = 196;
+      const ratio = logoImg.naturalWidth / logoImg.naturalHeight;
+      const targetW = targetH * ratio;
+      ctx.drawImage(logoImg, cx - targetW / 2, 126, targetW, targetH);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    // Eyebrow (Lighter Sky Blue)
+    ctx.fillStyle = '#0284C7';
+    ctx.font = '700 28px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('OFFICIAL PHOTO GALLERY', cx, 355);
+
+    // 3-Line Title Hierarchy
+    ctx.fillStyle = '#0C2340';
+    ctx.font = '800 50px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('Couples for Christ - Nueva Ecija', cx, 412);
+
+    ctx.fillStyle = '#0EA5E9';
+    ctx.font = '700 36px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('MISSION CORE', cx, 486);
+
+    ctx.fillStyle = '#0C2340';
+    ctx.font = '600 34px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('Christmas Party 2026', cx, 540);
+
+    ctx.fillStyle = '#5B708A';
+    ctx.font = '500 30px Inter, system-ui, sans-serif';
+    ctx.fillText('December 5, 2026', cx, 592);
+
+    // White QR container box with subtle sky shadow
+    const boxSize = 620;
+    const bx = cx - boxSize / 2;
+    const by = 668;
+    ctx.save();
+    ctx.shadowColor = 'rgba(2, 132, 199, 0.10)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    roundRectPath(ctx, bx, by, boxSize, boxSize, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.restore();
+
+    roundRectPath(ctx, bx, by, boxSize, boxSize, 42);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#D6E8FA';
+    ctx.stroke();
+
+    // Draw high-res QR code centered inside white box
+    const qrPad = 36;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(qrCanvas, bx + qrPad, by + qrPad, boxSize - qrPad * 2, boxSize - qrPad * 2);
+    ctx.imageSmoothingEnabled = true;
+
+    // Bottom CTA & Description
+    ctx.fillStyle = '#0284C7';
+    ctx.font = '700 40px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('Scan to Sign In & Share Photos', cx, 1345);
+
+    ctx.fillStyle = '#5B708A';
+    ctx.font = '500 30px Inter, system-ui, sans-serif';
+    drawWrappedText(
+      ctx,
+      'Enter your First & Last Name to check in, snap or upload party photos, and heart your favorites!',
+      cx,
+      1412,
+      820,
+      44
+    );
+
+    const a = document.createElement('a');
+    a.download = 'CFC-Christmas-Party-2026-Full-Card.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  }
+
+  baseUrlInput.addEventListener('input', renderCards);
+  copyCountInput.addEventListener('input', renderCards);
+  sizeSelect.addEventListener('change', renderCards);
+  printBtn.addEventListener('click', () => window.print());
+
+  renderCards();
+  </script>
+</body>
+</html>

@@ -496,6 +496,16 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: border-color .2s, background .2s;
+}
+.logged-in-pill:hover {
+  border-color: var(--sky);
+  background: #BAE6FD;
+}
+.logged-in-edit {
+  font-size: 11px;
+  opacity: .72;
+  margin-left: 1px;
 }
 .logged-in-pill strong {
   font-family: var(--heading);

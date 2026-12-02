@@ -130,6 +130,7 @@
     feed: $('#feedView'),
     title: $('#galleryTitle'),
     loggedInRow: $('#loggedInRow'),
+    loggedInPill: $('#loggedInPill'),
     loggedInName: $('#loggedInName'),
     notifBtn: $('#notifBtn'),
     notifBadge: $('#notifBadge'),
@@ -191,7 +192,7 @@
   function currentGuestKey() {
     const g = LS.get(K.guest, null);
     if (!g) return '';
-    const name = g.displayName || g.nickname || ((g.firstName || '') + ' ' + (g.lastName || '')).trim();
+    const name = g.nickname || g.displayName || ((g.firstName || '') + ' ' + (g.lastName || '')).trim();
     return norm(name);
   }
 
@@ -395,7 +396,7 @@
     get name() {
       const g = this.guest;
       if (!g) return '';
-      return g.displayName || g.nickname || ((g.firstName || '') + ' ' + (g.lastName || '')).trim();
+      return g.nickname || g.displayName || ((g.firstName || '') + ' ' + (g.lastName || '')).trim();
     },
     set(guestObj) {
       const fullName = ((guestObj.firstName || '') + ' ' + (guestObj.lastName || '')).trim();
@@ -417,6 +418,57 @@
       if (this.name) return this.name;
       showLoginView();
       return '';
+    },
+    editNickname() {
+      const g = this.guest;
+      if (!g) return;
+      const err = h('p', { class: 'field-error', role: 'alert' });
+      const inp = h('input', {
+        class: 'field',
+        type: 'text',
+        maxlength: '40',
+        autocapitalize: 'words',
+        placeholder: 'Leave blank to use ' + (g.fullName || (g.firstName + ' ' + g.lastName)),
+        value: g.nickname || '',
+        'data-autofocus': true
+      });
+      const saveBtn = h('button', { class: 'btn btn-primary btn-lg', type: 'submit', text: 'Save Nickname' });
+      const form = h('form', { novalidate: true },
+        h('h2', { text: g.nickname ? 'Edit Your Nickname' : 'Add a Nickname' }),
+        h('p', { class: 'sub', text: 'Signed in as ' + (g.fullName || (g.firstName + ' ' + g.lastName)) + '. Your nickname will update across all your posts, comments, and @mentions.' }),
+        inp,
+        err,
+        h('div', { class: 'modal-actions' },
+          h('button', { class: 'btn btn-ghost btn-lg', type: 'button', text: 'Cancel', onclick: () => m.close(null) }),
+          saveBtn
+        )
+      );
+      const m = Modal.open({ label: 'Edit Nickname', content: form });
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        err.textContent = '';
+        const newNick = cleanText(inp.value, 40);
+        const oldNames = [g.fullName, g.nickname, g.displayName].filter(Boolean);
+        setBusy(saveBtn, true, 'Saving…');
+        try {
+          const res = await Api.post('updateNickname', {
+            firstName: g.firstName,
+            lastName: g.lastName,
+            nickname: newNick
+          });
+          const saved = Identity.set(res);
+          if (Array.isArray(res.directory) && res.directory.length) {
+            setGuestDirectory(res.directory);
+          }
+          propagateNicknameLocally(oldNames, saved.displayName);
+          toast(saved.nickname ? ('Nickname updated to ' + saved.nickname + '!') : ('Display name set to ' + saved.fullName));
+          m.close(saved);
+        } catch (ex) {
+          err.textContent = ex.message || 'Could not update nickname. Please try again.';
+        } finally {
+          setBusy(saveBtn, false, 'Save Nickname');
+        }
+      });
     },
     async logout() {
       const who = this.name || 'your account';
@@ -536,9 +588,9 @@
     const last = cleanText(g.lastName, 50);
     const nick = cleanText(g.nickname, 40);
     const full = cleanText(g.fullName || ((first + ' ' + last).trim()), 60);
-    const disp = cleanText(g.displayName || (nick ? nick : full), 50);
+    // Strict priority: Nickname first; default to FirstName LastName when no nickname
+    const disp = cleanText(nick ? nick : (full || g.displayName), 50);
     if (!disp && !full) return;
-    // Key by fullName (or displayName) so every row in the Guests tab has a unique entry
     const key = norm(full || disp);
     state.directory.set(key, {
       displayName: disp || full,
@@ -550,6 +602,113 @@
   }
 
   /**
+   * Resolves any stored guest name (full name or nickname) to the guest's
+   * prioritized display label: Nickname if set, otherwise FirstName LastName.
+   */
+  function resolveGuestLabel(rawName) {
+    const raw = cleanText(rawName, 60);
+    if (!raw) return '';
+    const k = norm(raw);
+    for (const g of state.directory.values()) {
+      if ((g.nickname && norm(g.nickname) === k) || norm(g.displayName) === k || norm(g.fullName) === k) {
+        return g.nickname ? g.nickname : g.fullName;
+      }
+    }
+    return raw;
+  }
+
+  function propagateNicknameLocally(oldNames, newDisplay) {
+    const target = cleanText(newDisplay, 50);
+    if (!target) return;
+    const targetKey = norm(target);
+    const oldKeys = new Set();
+    const olds = [];
+    (oldNames || []).forEach(n => {
+      const c = cleanText(n, 50);
+      if (!c) return;
+      const k = norm(c);
+      if (k === targetKey || oldKeys.has(k)) return;
+      oldKeys.add(k);
+      olds.push(c);
+    });
+    if (!olds.length) {
+      refreshAllGuestLabels();
+      return;
+    }
+
+    // Migrate localStorage per-guest likes map to the new key
+    oldKeys.forEach(ok => {
+      if (Array.isArray(likesByGuestMap[ok])) {
+        const merged = new Set((likesByGuestMap[targetKey] || []).concat(likesByGuestMap[ok]));
+        likesByGuestMap[targetKey] = Array.from(merged).slice(-2000);
+        delete likesByGuestMap[ok];
+        saveLikesByGuest();
+      }
+      if (Array.isArray(commentLikesByGuestMap[ok])) {
+        const merged = new Set((commentLikesByGuestMap[targetKey] || []).concat(commentLikesByGuestMap[ok]));
+        commentLikesByGuestMap[targetKey] = Array.from(merged).slice(-3000);
+        delete commentLikesByGuestMap[ok];
+        saveCommentLikesByGuest();
+      }
+    });
+
+    olds.sort((a, b) => b.length - a.length);
+    const escaped = olds.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const mentionRe = new RegExp('@(?:' + escaped.join('|') + ')(?=$|[\\s.,!?;:()\\]\\}"\'])', 'gi');
+    const swapMentions = txt => (txt && txt.includes('@')) ? String(txt).replace(mentionRe, '@' + target) : txt;
+    const swapLikedBy = arr => Array.isArray(arr)
+      ? Array.from(new Set(arr.map(n => oldKeys.has(norm(n)) ? target : n)))
+      : arr;
+
+    state.posts.forEach(entry => {
+      const p = entry.data;
+      if (oldKeys.has(norm(p.name))) p.name = target;
+      if (p.caption) p.caption = swapMentions(p.caption);
+      p.likedBy = swapLikedBy(p.likedBy);
+      (p.comments || []).forEach(c => {
+        if (oldKeys.has(norm(c.name))) c.name = target;
+        if (c.text) c.text = swapMentions(c.text);
+        if (c.replyTo) {
+          const pipe = c.replyTo.indexOf('|');
+          if (pipe > 0) {
+            const rn = c.replyTo.slice(pipe + 1);
+            if (oldKeys.has(norm(rn))) c.replyTo = c.replyTo.slice(0, pipe + 1) + target;
+          } else if (oldKeys.has(norm(c.replyTo))) {
+            c.replyTo = target;
+          }
+        }
+        c.likedBy = swapLikedBy(c.likedBy);
+      });
+    });
+
+    if (state.filter.uploader && oldKeys.has(norm(state.filter.uploader))) {
+      state.filter.uploader = target;
+      if (state.filter.type === 'guest') el.guestChip.textContent = target + ' ✕';
+    }
+
+    refreshAllGuestLabels();
+  }
+
+  function refreshAllGuestLabels() {
+    state.posts.forEach(entry => {
+      const p = entry.data;
+      const r = entry.refs;
+      const author = resolveGuestLabel(p.name);
+      if (r.headName) r.headName.textContent = author;
+      if (r.headAvatar) {
+        const nextAv = avatar(author);
+        r.headAvatar.replaceWith(nextAv);
+        r.headAvatar = nextAv;
+      }
+      if (r.captionEl && p.caption) {
+        r.captionEl.replaceChildren(h('strong', { text: author }), ...renderRichText(p.caption));
+      }
+      updateLikeUI(entry);
+      renderComments(entry);
+    });
+  }
+
+  /**
    * Replaces state.directory strictly with the rows from the Google Sheet 'Guests' tab.
    */
   function setGuestDirectory(list) {
@@ -557,6 +716,24 @@
     state.directory.clear();
     list.forEach(registerKnownGuest);
     LS.set(K.directory, Array.from(state.directory.values()));
+
+    // Sync logged-in guest if their nickname was added/changed in the sheet
+    const cur = Identity.guest;
+    if (cur) {
+      const fullKey = norm(cur.fullName || ((cur.firstName || '') + ' ' + (cur.lastName || '')).trim());
+      const live = state.directory.get(fullKey);
+      if (live && (live.nickname !== cur.nickname || live.displayName !== cur.displayName)) {
+        const oldNames = [cur.fullName, cur.nickname, cur.displayName].filter(Boolean);
+        LS.set(K.guest, Object.assign({}, cur, {
+          nickname: live.nickname,
+          displayName: live.displayName
+        }));
+        renderLoggedInPill();
+        propagateNicknameLocally(oldNames, live.displayName);
+        return;
+      }
+    }
+    if (state.posts.size) refreshAllGuestLabels();
   }
 
   function harvestHashtagsAndUsersFromPost(p) {
@@ -599,7 +776,7 @@
   function matchesFilter(p) {
     if (state.filter.type === 'all') return true;
     if (state.filter.type === 'hashtag') return postHasHashtag(p, state.filter.hashtag);
-    return norm(p.name) === norm(state.filter.uploader);
+    return norm(resolveGuestLabel(p.name)) === norm(resolveGuestLabel(state.filter.uploader)) || norm(p.name) === norm(state.filter.uploader);
   }
 
   /* ============================== RICH TEXT (@Mentions & #Hashtags) ============================== */
@@ -646,16 +823,17 @@
         }));
       } else {
         const rawMention = token.slice(1);
+        const resolvedMention = resolveGuestLabel(rawMention);
         nodes.push(h('button', {
           class: 'mention-link',
           type: 'button',
-          text: token,
+          text: '@' + resolvedMention,
           onclick: e => {
             e.stopPropagation();
             if (el.modalRoot.children.length) {
-              $$('.comments-sheet-close', el.modalRoot).forEach(b => b.click());
+              $('.comments-sheet-close', el.modalRoot).forEach(b => b.click());
             }
-            setFilter('guest', rawMention);
+            setFilter('guest', resolvedMention);
           }
         }));
       }
@@ -731,33 +909,43 @@
         const allGuests = Array.from(state.directory.values());
         const matches = allGuests.filter(g => {
           if (!q) return true;
-          return norm(g.displayName).includes(q) ||
+          return norm(g.nickname).includes(q) ||
+                 norm(g.displayName).includes(q) ||
                  norm(g.fullName).includes(q) ||
                  norm(g.firstName).includes(q) ||
                  norm(g.lastName).includes(q);
+        }).sort((a, b) => {
+          const aLabel = norm(a.nickname || a.fullName);
+          const bLabel = norm(b.nickname || b.fullName);
+          const aScore = (q && norm(a.nickname).startsWith(q)) ? 0 : (q && aLabel.startsWith(q) ? 1 : (a.nickname ? 2 : 3));
+          const bScore = (q && norm(b.nickname).startsWith(q)) ? 0 : (q && bLabel.startsWith(q) ? 1 : (b.nickname ? 2 : 3));
+          return aScore !== bScore ? aScore - bScore : aLabel.localeCompare(bLabel);
         }).slice(0, 6);
 
         if (!matches.length) {
           hideMenu();
           return;
         }
-        activeItems = matches.map(g => ({
-          insert: '@' + g.displayName,
-          el: h('button', {
-            class: 'suggest-item',
-            type: 'button',
-            onmousedown: e => { e.preventDefault(); applySuggestion('@' + g.displayName); },
-            onclick: e => { e.preventDefault(); applySuggestion('@' + g.displayName); }
-          },
-            avatar(g.displayName),
-            h('div', { class: 'suggest-item-main' },
-              h('strong', { text: '@' + g.displayName }),
-              g.fullName && norm(g.fullName) !== norm(g.displayName)
-                ? h('span', { text: g.fullName })
-                : null
+        activeItems = matches.map(g => {
+          const label = g.nickname ? g.nickname : g.fullName;
+          return {
+            insert: '@' + label,
+            el: h('button', {
+              class: 'suggest-item',
+              type: 'button',
+              onmousedown: e => { e.preventDefault(); applySuggestion('@' + label); },
+              onclick: e => { e.preventDefault(); applySuggestion('@' + label); }
+            },
+              avatar(label),
+              h('div', { class: 'suggest-item-main' },
+                h('strong', { text: '@' + label }),
+                g.fullName && norm(g.fullName) !== norm(label)
+                  ? h('span', { text: g.fullName })
+                  : null
+              )
             )
-          )
-        }));
+          };
+        });
       } else {
         const allTags = Array.from(state.hashtags);
         const matches = allTags.filter(t => !q || norm(t.slice(1)).includes(q)).slice(0, 6);
@@ -1204,10 +1392,13 @@
     });
     r.media = media;
 
+    const author = resolveGuestLabel(p.name);
     r.time = h('time', { class: 'post-time', datetime: new Date(p.ts).toISOString(), text: relTime(p.ts) });
+    r.headAvatar = avatar(author);
+    r.headName = h('strong', { text: author });
     const head = h('header', { class: 'post-head' },
-      avatar(p.name),
-      h('div', { class: 'post-who' }, h('strong', { text: p.name })),
+      r.headAvatar,
+      h('div', { class: 'post-who' }, r.headName),
       r.time);
 
     r.likeCount = h('span', { class: 'count' });
@@ -1227,7 +1418,7 @@
     }
 
     const caption = p.caption
-      ? h('p', { class: 'post-caption' }, h('strong', { text: p.name }), ...renderRichText(p.caption))
+      ? (r.captionEl = h('p', { class: 'post-caption' }, h('strong', { text: author }), ...renderRichText(p.caption)))
       : null;
 
     r.comments = h('div', { class: 'comments' });
@@ -1338,19 +1529,20 @@
   }
 
   function buildInlineCommentRow(entry, c, rootId, isReply) {
+    const author = resolveGuestLabel(c.name);
     const row = h('div', {
       class: 'comment' + (isReply ? ' is-reply' : '') + (c.pending ? ' is-pending' : ''),
       'data-cid': c.id
     },
       h('div', { class: 'comment-main' },
-        h('p', null, h('strong', { text: c.name + ': ' }), ...renderRichText(c.text)),
+        h('p', null, h('strong', { text: author + ': ' }), ...renderRichText(c.text)),
         h('div', { class: 'comment-sub' },
           h('time', { text: relTime(c.ts) }),
           !c.pending ? h('button', {
             class: 'comment-reply-btn',
             type: 'button',
             text: 'Reply',
-            onclick: () => setInlineReplyTo(entry, c.name, rootId)
+            onclick: () => setInlineReplyTo(entry, author, rootId)
           }) : null
         )
       ),
@@ -1474,14 +1666,15 @@
     }
 
     function buildModalCommentRow(c, rootId, isReply) {
+      const author = resolveGuestLabel(c.name);
       const row = h('div', {
         class: 'ig-comment' + (isReply ? ' is-reply' : '') + (c.pending ? ' is-pending' : ''),
         'data-cid': c.id
       },
-        avatar(c.name),
+        avatar(author),
         h('div', { class: 'ig-comment-body' },
           h('div', { class: 'ig-comment-meta' },
-            h('strong', { text: c.name }),
+            h('strong', { text: author }),
             h('time', { text: relTime(c.ts) })
           ),
           h('p', { class: 'ig-comment-text' }, ...renderRichText(c.text)),
@@ -1490,7 +1683,7 @@
               class: 'comment-reply-btn',
               type: 'button',
               text: 'Reply',
-              onclick: () => setModalReply(c.name, rootId)
+              onclick: () => setModalReply(author, rootId)
             })
           ) : null
         ),
@@ -1728,6 +1921,7 @@
       });
       if (gen !== state.gen) return;
       state.cSince = data.serverTime - 60000;
+      if (Array.isArray(data.directory) && data.directory.length) setGuestDirectory(data.directory);
 
       const likedByMap = data.likedBy || {};
       for (const id of Object.keys(data.likes || {})) {
@@ -2841,6 +3035,48 @@
     }));
     const isAdmin = pass => pass === PASS;
     const requireAdmin = pass => { if (!isAdmin(pass)) throw new ApiError('Incorrect passcode'); };
+    function buildMockDirectory() {
+      return db.guests.map(g => {
+        const fullName = (g.firstName + ' ' + g.lastName).trim();
+        return { firstName: g.firstName, lastName: g.lastName, nickname: g.nickname || '', fullName, displayName: g.nickname ? g.nickname : fullName };
+      });
+    }
+    function propagateMockNickname(oldNames, newDisplay) {
+      const target = cleanText(newDisplay, 50);
+      if (!target) return;
+      const targetKey = norm(target);
+      const oldKeys = new Set();
+      const olds = [];
+      (oldNames || []).forEach(nm => {
+        const c = cleanText(nm, 50);
+        if (!c) return;
+        const k = norm(c);
+        if (k === targetKey || oldKeys.has(k)) return;
+        oldKeys.add(k);
+        olds.push(c);
+      });
+      if (!olds.length) return;
+      olds.sort((a, b) => b.length - a.length);
+      const escaped = olds.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const mentionRe = new RegExp('@(?:' + escaped.join('|') + ')(?=$|[\\s.,!?;:()\\]\\}"\'])', 'gi');
+      const swapTxt = t => (t && t.includes('@')) ? String(t).replace(mentionRe, '@' + target) : t;
+      const swapArr = arr => Array.isArray(arr) ? Array.from(new Set(arr.map(x => oldKeys.has(norm(x)) ? target : x))) : arr;
+      db.posts.forEach(p => {
+        if (oldKeys.has(norm(p.name))) p.name = target;
+        if (p.caption) p.caption = swapTxt(p.caption);
+        p.likedBy = swapArr(p.likedBy);
+      });
+      db.comments.forEach(c => {
+        if (oldKeys.has(norm(c.name))) c.name = target;
+        if (c.text) c.text = swapTxt(c.text);
+        if (c.replyTo) {
+          const pipe = c.replyTo.indexOf('|');
+          if (pipe > 0 && oldKeys.has(norm(c.replyTo.slice(pipe + 1)))) c.replyTo = c.replyTo.slice(0, pipe + 1) + target;
+          else if (pipe < 0 && oldKeys.has(norm(c.replyTo))) c.replyTo = target;
+        }
+        c.likedBy = swapArr(c.likedBy);
+      });
+    }
 
     async function handle(action, b) {
       await sleep(action === 'uploadMedia' ? 260 : 140);
@@ -2856,18 +3092,45 @@
           if (!found) {
             throw new ApiError('We couldn\'t find "' + f + ' ' + l + '" on the CFC guest list. Please check your First & Last Name.');
           }
-          if (n) {
+          const prevNick = found.nickname || '';
+          const fullName = found.firstName + ' ' + found.lastName;
+          const finalNick = n || prevNick || '';
+          if (n && n !== prevNick) {
             found.nickname = n;
+            propagateMockNickname([fullName, prevNick], n);
             save();
           }
-          const finalNick = n || found.nickname || '';
-          const fullName = found.firstName + ' ' + found.lastName;
           return {
             firstName: found.firstName,
             lastName: found.lastName,
             nickname: finalNick,
             fullName,
             displayName: finalNick ? finalNick : fullName,
+            directory: buildMockDirectory(),
+            serverTime: now
+          };
+        }
+        case 'updateNickname': {
+          const f = cleanText(b.firstName, 50);
+          const l = cleanText(b.lastName, 50);
+          const n = cleanText(b.nickname, 40);
+          const found = db.guests.find(g => norm(g.firstName) === norm(f) && norm(g.lastName) === norm(l));
+          if (!found) throw new ApiError('Guest record not found.');
+          const prevNick = found.nickname || '';
+          const fullName = found.firstName + ' ' + found.lastName;
+          const newDisplay = n ? n : fullName;
+          if (n !== prevNick) {
+            found.nickname = n;
+            propagateMockNickname([fullName, prevNick], newDisplay);
+            save();
+          }
+          return {
+            firstName: found.firstName,
+            lastName: found.lastName,
+            nickname: n,
+            fullName,
+            displayName: newDisplay,
+            directory: buildMockDirectory(),
             serverTime: now
           };
         }
@@ -3052,6 +3315,7 @@
     el.enter.addEventListener('click', enterFeed);
     el.info.addEventListener('click', showWelcome);
     if (el.notifBtn) el.notifBtn.addEventListener('click', () => Notifications.openDrawer());
+    if (el.loggedInPill) el.loggedInPill.addEventListener('click', () => Identity.editNickname());
     if (el.logout) el.logout.addEventListener('click', () => Identity.logout());
     el.title.addEventListener('click', onTitleTap);
     el.adminExit.addEventListener('click', () => exitAdmin());

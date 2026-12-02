@@ -452,17 +452,19 @@
           }
         }
       }
+      // Format info for EC Level M (00) + Mask 0 (000) -> 0x5412 (bits 14..0, MSB first per ISO/IEC 18004)
       const fmt = 0x5412;
-      for (let i = 0; i <= 5; i++) setFunc(8, i, (fmt >>> i) & 1);
-      setFunc(8, 7, (fmt >>> 6) & 1); setFunc(8, 8, (fmt >>> 7) & 1); setFunc(7, 8, (fmt >>> 8) & 1);
-      for (let i = 9; i < 15; i++) setFunc(14 - i, 8, (fmt >>> i) & 1);
-      for (let i = 0; i < 8; i++) setFunc(size - 1 - i, 8, (fmt >>> i) & 1);
-      for (let i = 8; i < 15; i++) setFunc(8, size - 15 + i, (fmt >>> i) & 1);
+      const fbit = i => (fmt >>> (14 - i)) & 1;
+      for (let i = 0; i <= 5; i++) setFunc(8, i, fbit(i));
+      setFunc(8, 7, fbit(6)); setFunc(8, 8, fbit(7)); setFunc(7, 8, fbit(8));
+      for (let i = 9; i < 15; i++) setFunc(14 - i, 8, fbit(i));
+      for (let i = 0; i < 7; i++) setFunc(size - 1 - i, 8, fbit(i));
+      for (let i = 7; i < 15; i++) setFunc(8, size - 15 + i, fbit(i));
       return mat;
     }
-    function renderToCanvas(canvas, text, fg = '#0284C7', bg = '#FFFFFF') {
+    function renderToCanvas(canvas, text, fg = '#0C2340', bg = '#FFFFFF') {
       const mat = buildMatrix(text);
-      const quiet = 2;
+      const quiet = 4;
       const count = mat.length + quiet * 2;
       const scale = 8;
       canvas.width = canvas.height = count * scale;
@@ -485,7 +487,9 @@
   const cardsGrid = document.getElementById('cardsGrid');
   const printBtn = document.getElementById('printBtn');
 
-  const defaultBase = location.href.replace(/\/qr-cards\.html.*$/i, '/');
+  const LIVE_GALLERY_URL = 'https://eronwah.github.io/CFC-Gallery-2026/';
+  const isLocal = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+  const defaultBase = isLocal ? LIVE_GALLERY_URL : location.href.replace(/\/qr-cards\.html.*$/i, '/');
   baseUrlInput.value = defaultBase;
 
   function renderCards() {
@@ -529,7 +533,7 @@
       const qrBox = document.createElement('div');
       qrBox.className = 'qr-box';
       const canvas = document.createElement('canvas');
-      QR.renderToCanvas(canvas, targetUrl, '#0284C7', '#FFFFFF');
+      QR.renderToCanvas(canvas, targetUrl, '#0C2340', '#FFFFFF');
       qrBox.append(canvas);
 
       const cta = document.createElement('p');

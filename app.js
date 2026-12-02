@@ -17,7 +17,7 @@
 
   /* ============================== CONFIG ============================== */
   const CONFIG = {
-    API_URL: '', // Paste your deployed CFC Google Apps Script /exec URL here
+    API_URL: 'https://script.google.com/macros/s/AKfycbwqb_LibN1oINwf_uIjMWychlN2NULLf5lj4DIZlfJ2pzIxsP6J5ukeb-jbUDwP_ERZ/exec',
 
     TITLE_MAIN: 'Couples for Christ - Nueva Ecija',
     TITLE_CHAPTER: 'Mission Core',

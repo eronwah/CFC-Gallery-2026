@@ -451,11 +451,27 @@
         const oldNames = [g.fullName, g.nickname, g.displayName].filter(Boolean);
         setBusy(saveBtn, true, 'Saving…');
         try {
-          const res = await Api.post('updateNickname', {
-            firstName: g.firstName,
-            lastName: g.lastName,
-            nickname: newNick
-          });
+          let res;
+          try {
+            res = await Api.post('updateNickname', {
+              firstName: g.firstName,
+              lastName: g.lastName,
+              nickname: newNick
+            });
+          } catch (firstErr) {
+            if (/unknown action/i.test(String(firstErr && firstErr.message || ''))) {
+              if (!newNick) {
+                throw new Error('To clear a nickname, please deploy the latest Code.gs (New version) in Apps Script.');
+              }
+              res = await Api.post('login', {
+                firstName: g.firstName,
+                lastName: g.lastName,
+                nickname: newNick
+              });
+            } else {
+              throw firstErr;
+            }
+          }
           const saved = Identity.set(res);
           if (Array.isArray(res.directory) && res.directory.length) {
             setGuestDirectory(res.directory);
@@ -2883,10 +2899,15 @@
     el.loginFirst.disabled = el.loginLast.disabled = el.loginNick.disabled = true;
     try {
       const res = await Api.post('login', { firstName, lastName, nickname });
+      const prevEntry = state.directory.get(norm(res.fullName || (firstName + ' ' + lastName)));
       if (Array.isArray(res.directory) && res.directory.length) {
         setGuestDirectory(res.directory);
       }
       const saved = Identity.set(res);
+      propagateNicknameLocally(
+        [saved.fullName, prevEntry && prevEntry.nickname, prevEntry && prevEntry.displayName],
+        saved.displayName
+      );
       Notifications.scanPosts(Array.from(state.posts.values()).map(e => e.data), false);
       toast('Welcome, ' + saved.displayName + '! 💙');
       showWelcome();
